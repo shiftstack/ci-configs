@@ -249,15 +249,14 @@ $INDENTED_SSL_CA_CERT
 ssl_ca_key: |
 $INDENTED_SSL_CA_KEY
 authorized_keys:
-  - https://github.com/dulek.keys
-  - https://github.com/EmilienM.keys
-  - https://github.com/gryf.keys
-  - https://github.com/MaysaMacedo.keys
-  - https://github.com/mandre.keys
-  - https://github.com/mdbooth.keys
-  - https://github.com/pierreprinetti.keys
-  - https://github.com/stephenfin.keys
-  - https://github.com/MiguelCarpio.keys
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ+6HtzCe0/wj9czpkJktIeW8HYFAmJGnfyoTEWC0XQF m.andre@redhat.com
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOslaGxhnb/JMHNv7Fnkjs4RblSFbBUEwicKrhKtYR0O Roman Dobosz
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJytxn6ALsOphgIcu9UUbrSzoMH+aHwkOKbN8OkRd0oG Zuckerman Ilan
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBFx9vdDFxhxD25zr89bdNfV03jU7UrfOCZnoW999sWv Daniel Lawton
+  - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBIU8McZrpTs8f7f3TK1Jfzt1MUBMvuj1G0w29phjqHXEZ9cSdPvdoUjGs0Qcqnowbjd1mQbtKhnzGP3R32m5bKw= Winston Chen
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILqMYkvnwtqwL2eKc3MIScLmVIPFJOm7RK/EEH+wGWi/ Winicius da Silva
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHkaJ/X5fYTmsjbmJGMJ2N0IkaAML2BiOvoNjUV7ZX0u Stephen Finucane
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOG+6YodbHwREwHgeUOlM0g2Dh6K+ClUfXhWpXWB0z8Y Dan Childers
 create_rhcos_image: false
 hostname: $CLUSTER_NAME
 local_cloudname: $CLUSTER_NAME
