@@ -10,9 +10,9 @@ ceph_devices:
 # will refuse to use them.
 ceph_devices_to_lvm: true
 ephemeral_storage_devices:
-  # 1.1 TiB total for Nova instances
-  - /dev/disk/by-path/pci-0000:45:00.0-ata-2 # 223.6 GiB
-  - /dev/disk/by-path/pci-0000:45:00.0-ata-4 # 894.3 GiB
+  # 6.99 TiB total for Nova instances
+  - /dev/disk/by-path/pci-0000:e1:00.0-nvme-1 # 3.49 TiB
+  - /dev/disk/by-path/pci-0000:e2:00.0-nvme-1 # 3.49 TiB
 swiftoperator_enabled: false
 rhsm_enabled: true
 enabled_services:
