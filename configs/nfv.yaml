@@ -2,11 +2,11 @@ clouddomain: ci.vexxhost.ca
 manila_enabled: true
 ceph_devices:
   # 894.3 GiB total for Cinder and Manila
-  - /dev/disk/by-path/pci-0000:46:00.0-ata-3 # 894.3 GiB
+  - /dev/disk/by-id/ata-INTEL_SSDSC2BB960G7_PHDV739400ML960FGN # 894.3 GiB
 ephemeral_storage_devices:
-  # 1.1 TiB total for Nova instances
-  - /dev/disk/by-path/pci-0000:46:00.0-ata-2 # 223.6 GiB
-  - /dev/disk/by-path/pci-0000:46:00.0-ata-4 # 894.3 GiB
+  # 6.99 TiB total for Nova instances
+  - /dev/disk/by-path/pci-0000:e1:00.0-nvme-1 # 3.49 TiB
+  - /dev/disk/by-path/pci-0000:e2:00.0-nvme-1 # 3.49 TiB
 # https://bugzilla.redhat.com/show_bug.cgi?id=2235819
 # https://support.vexxhost.com/hc/en-us/requests/364632
 # https://support.vexxhost.com/hc/en-us/requests/364694
@@ -17,17 +17,20 @@ swiftoperator_enabled: true
 rhsm_enabled: true
 standalone_extra_config:
   octavia::wsgi::apache::workers: 4
-neutron_bridge_mappings: hostonly:br-hostonly,mellanox-dpdk:br-mlx-dpdk
-neutron_flat_networks: hostonly,hostonly-sriov,mellanox-sriov,mellanox-dpdk
-neutron_physical_dev_mappings: hostonly-sriov:enp193s0f1,mellanox-sriov:enp161s0f1np1
-sriov_interface: enp129s0f1np1
+# dev-install prepare_stack creates both hostonly provider networks.
+hostonly_cidr: 192.168.28.0/24
+hostonly_sriov_cidr: 192.168.27.0/24
+neutron_bridge_mappings: hostonly:br-mlx-dpdk
+neutron_flat_networks: hostonly,hostonly-sriov
+neutron_physical_dev_mappings: hostonly-sriov:enp161s0f1,hostonly-sriov:enp193s0f1
+sriov_interface: enp161s0f1
 sriov_nova_pci_passthrough:
+  - devname: "enp161s0f1"
+    physical_network: "hostonly-sriov"
   - devname: "enp193s0f1"
     physical_network: "hostonly-sriov"
-  - devname: "enp161s0f1np1"
-    physical_network: "mellanox-sriov"
 sriov_nic_numvfs: 8
-dpdk_interface: enp193s0f0
+dpdk_interface: enp161s0f0
 # We split cores between different pools like so:
 #
 #  0-14: vCPUs
@@ -70,40 +73,20 @@ network_config:
     use_dhcp: false
     nm_controlled: true
   - type: ovs_user_bridge
-    name: br-hostonly
-    use_dhcp: false
-    ovs_extra:
-    - br-set-external-id br-hostonly bridge-id br-hostonly
-    addresses:
-    - ip_netmask: 192.168.25.1/32
-    routes:
-    - destination: 192.168.25.0/24
-      nexthop: 192.168.25.1
-    members:
-    - type: ovs_dpdk_port
-      name: dpdk
-      rx_queue: 1
-      members:
-      - type: interface
-        name: enp193s0f0
-  - type: ovs_user_bridge
     name: br-mlx-dpdk
     use_dhcp: false
     ovs_extra:
     - br-set-external-id br-mlx-dpdk bridge-id br-mlx-dpdk
     addresses:
-    - ip_netmask: 192.168.28.1/32
-    routes:
-    - destination: 192.168.28.0/24
-      nexthop: 192.168.28.1
+    - ip_netmask: 192.168.28.1/24
+    # Both Intel uplinks are on VLAN 3902. Use only one to avoid an L2 loop.
     members:
     - type: ovs_dpdk_port
-      name: dpdk
+      name: dpdk0
       rx_queue: 1
-      driver: mlx5_core
       members:
       - type: interface
-        name: enp161s0f0np0
+        name: enp161s0f0
   - type: sriov_pf
     name: enp193s0f1
     use_dhcp: false
@@ -112,10 +95,8 @@ network_config:
     nm_controlled: true
     hotplug: true
     promisc: false
-    addresses:
-    - ip_netmask: 192.168.26.1/24
   - type: sriov_pf
-    name: enp161s0f1np1
+    name: enp161s0f1
     use_dhcp: false
     numvfs: 8
     defroute: false
@@ -128,14 +109,11 @@ post_install: |
   sudo dnf install -y wget
   export OS_CLOUD=standalone
   openstack image show centos9-stream || wget https://cloud.centos.org/centos/9-stream/x86_64/images/CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2 && openstack image create --public --disk-format qcow2 --file CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2 centos9-stream && rm -f CentOS-Stream-GenericCloud-9-latest.x86_64.qcow2
-  openstack network set --name intel-sriov hostonly-sriov
-  openstack subnet set --name intel-sriov-subnet hostonly-sriov-subnet
-  openstack network set --name intel-dpdk hostonly
-  openstack subnet set --name intel-dpdk-subnet hostonly-subnet
-  openstack network create --project openshift --share --external --provider-physical-network mellanox-sriov --provider-network-type flat mellanox-sriov
-  openstack subnet create --project openshift mellanox-sriov-subnet --subnet-range 192.168.27.0/24 --no-dhcp --gateway 192.168.27.1 --allocation-pool "start=192.168.27.2,end=192.168.27.254" --network mellanox-sriov
-  openstack network create --project openshift --share --external --provider-physical-network mellanox-dpdk --provider-network-type flat mellanox-dpdk
-  openstack subnet create --project openshift mellanox-dpdk-subnet --subnet-range 192.168.28.0/24 --dhcp --gateway 192.168.28.1 --allocation-pool "start=192.168.28.2,end=192.168.28.254" --network mellanox-dpdk
+  # Keep the names expected by the Intel NFV and SR-IOV operator jobs.
+  openstack network set --name intel-sriov hostonly-sriov || exit 1
+  openstack subnet set --name intel-sriov-subnet hostonly-sriov-subnet || exit 1
+  openstack network set --name intel-dpdk hostonly || exit 1
+  openstack subnet set --name intel-dpdk-subnet hostonly-subnet || exit 1
   for i in 65 m1.xlarge m1.large.nodisk m1.xlarge.nodisk m1.large m1.medium m1.tiny m1.small; do openstack flavor set --no-property --property hw:mem_page_size=large $i; done
   openstack flavor delete m1.xlarge.nfv
   openstack flavor create --ram 16384 --disk 40 --vcpu 8 --public m1.xlarge.nfv
